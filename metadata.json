@@ -1,0 +1,6 @@
+{
+  "name": "DashWeb",
+  "description": "A car-ready web browser built for Android Auto parked displays and mobile screens.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
