@@ -109,6 +109,45 @@ fun BrowserViewport(
     }
 }
 
+/**
+ * Keeps a background media tab's WebView attached in a 1dp transparent host while the user
+ * browses other tabs or Speed Dial, preventing Chromium from pausing background audio playback.
+ */
+@Composable
+fun BackgroundMediaWebViewHost(
+    backgroundMediaTabId: String?,
+    activeTabId: String,
+    webViewPool: WebViewPool,
+    modifier: Modifier = Modifier
+) {
+    if (backgroundMediaTabId == null || backgroundMediaTabId == activeTabId) return
+    val webView = webViewPool.get(backgroundMediaTabId) ?: return
+
+    AndroidView(
+        modifier = modifier.size(1.dp),
+        factory = { context ->
+            FrameLayout(context).apply {
+                alpha = 0f
+                isClickable = false
+                isFocusable = false
+            }
+        },
+        update = { container ->
+            if (container.childCount != 1 || container.getChildAt(0) !== webView) {
+                container.removeAllViews()
+                (webView.parent as? ViewGroup)?.removeView(webView)
+                container.addView(
+                    webView,
+                    FrameLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT,
+                        ViewGroup.LayoutParams.MATCH_PARENT
+                    )
+                )
+            }
+        }
+    )
+}
+
 @Composable
 fun FullScreenVideoOverlay(
     customView: View,

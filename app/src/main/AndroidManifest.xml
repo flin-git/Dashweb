@@ -17,6 +17,9 @@
     <uses-feature
         android:name="android.hardware.touchscreen"
         android:required="false" />
+    <uses-feature
+        android:name="com.android.car.background_audio_while_driving"
+        android:required="false" />
 
     <queries>
         <provider android:authorities="androidx.car.app.connection" />

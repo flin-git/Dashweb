@@ -40,6 +40,7 @@ import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Security
 import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material.icons.rounded.Shield
+import androidx.compose.material.icons.rounded.VideocamOff
 import androidx.compose.material.icons.rounded.Warning
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -106,6 +107,7 @@ fun CockpitOverlayHost(
     onSetSearchEngine: (SearchEngine) -> Unit,
     onSetJavaScript: (Boolean) -> Unit,
     onSetAutoClearGuest: (Boolean) -> Unit,
+    onToggleDrivingMode: () -> Unit,
     onOpenSecuritySettings: () -> Unit,
     onRequestWipeData: () -> Unit
 ) {
@@ -185,6 +187,7 @@ fun CockpitOverlayHost(
                     onSetSearchEngine = onSetSearchEngine,
                     onSetJavaScript = onSetJavaScript,
                     onSetAutoClearGuest = onSetAutoClearGuest,
+                    onToggleDrivingMode = onToggleDrivingMode,
                     onOpenSecuritySettings = onOpenSecuritySettings,
                     onRequestWipeData = onRequestWipeData,
                     onClosePanel = onDismiss
@@ -738,6 +741,7 @@ private fun SettingsPanel(
     onSetSearchEngine: (SearchEngine) -> Unit,
     onSetJavaScript: (Boolean) -> Unit,
     onSetAutoClearGuest: (Boolean) -> Unit,
+    onToggleDrivingMode: () -> Unit,
     onOpenSecuritySettings: () -> Unit,
     onRequestWipeData: () -> Unit,
     onClosePanel: () -> Unit
@@ -787,6 +791,69 @@ private fun SettingsPanel(
                             modifier = Modifier.weight(1f),
                             testTag = "settings_share_page"
                         )
+                    }
+                }
+            }
+
+            // Driving Audio-Only Video Lock Card
+            item(key = "driving_mode_card") {
+                val driving = uiState.drivingState
+                Surface(
+                    shape = RoundedCornerShape(16.dp),
+                    color = if (driving.isDriving) {
+                        ParkedAmber.copy(alpha = 0.14f)
+                    } else {
+                        MaterialTheme.colorScheme.surfaceContainer
+                    },
+                    border = BorderStroke(
+                        width = 1.dp,
+                        color = if (driving.isDriving) {
+                            ParkedAmber.copy(alpha = 0.6f)
+                        } else {
+                            MaterialTheme.colorScheme.outline.copy(alpha = 0.55f)
+                        }
+                    )
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(14.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.VideocamOff,
+                                contentDescription = null,
+                                tint = if (driving.isDriving) ParkedAmber else MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(22.dp)
+                            )
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = stringResource(R.string.label_driving_mode),
+                                    style = MaterialTheme.typography.titleSmall,
+                                    color = MaterialTheme.colorScheme.onSurface
+                                )
+                                Text(
+                                    text = if (driving.isCarRestricted) {
+                                        stringResource(R.string.desc_driving_mode_car)
+                                    } else {
+                                        stringResource(R.string.desc_driving_mode_sim)
+                                    },
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                            Switch(
+                                checked = driving.isDriving,
+                                enabled = !driving.isCarRestricted,
+                                onCheckedChange = { onToggleDrivingMode() },
+                                modifier = Modifier.testTag("toggle_driving_mode_switch")
+                            )
+                        }
                     }
                 }
             }

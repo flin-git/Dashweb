@@ -72,6 +72,12 @@ class WebViewPool(
 
     fun get(tabId: String): WebView? = webViews[tabId]
 
+    fun applyDrivingShieldToAll(drivingEnabled: Boolean) {
+        webViews.values.forEach { wv ->
+            WebMediaController.applyDrivingVideoShield(wv, drivingEnabled)
+        }
+    }
+
     fun applySettingsToAll(tabs: List<BrowserTab>, settings: BrowserSettings) {
         tabs.forEach { tab ->
             val wv = webViews[tab.id] ?: return@forEach

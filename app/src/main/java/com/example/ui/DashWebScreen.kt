@@ -33,11 +33,13 @@ import com.example.R
 import com.example.browser.BrowserOverlay
 import com.example.browser.BrowserViewModel
 import com.example.ui.components.AutomotiveSideRail
+import com.example.ui.components.BackgroundMediaWebViewHost
 import com.example.ui.components.BrowserViewport
 import com.example.ui.components.CockpitOmnibar
 import com.example.ui.components.CockpitOverlayHost
 import com.example.ui.components.CompactBottomDock
 import com.example.ui.components.FindInPageBar
+import com.example.ui.components.FloatingAudioMiniPlayer
 import com.example.ui.components.FullScreenVideoOverlay
 import com.example.ui.components.SpeedDialHome
 import com.example.ui.components.WipeDataConfirmationDialog
@@ -127,8 +129,9 @@ fun DashWebApp(viewModel: BrowserViewModel) {
     }
 
     DashWebTheme(darkTheme = uiState.settings.darkCockpitTheme) {
+        // Strictly prevent fullscreen video display while driving
         val fullScreenPair = customVideoView
-        if (fullScreenPair != null) {
+        if (fullScreenPair != null && !uiState.drivingState.isDriving) {
             FullScreenVideoOverlay(
                 customView = fullScreenPair.first,
                 onExitFullScreen = { viewModel.exitFullScreenVideo() }
@@ -142,11 +145,18 @@ fun DashWebApp(viewModel: BrowserViewModel) {
                 .background(MaterialTheme.colorScheme.surface)
                 .windowInsetsPadding(WindowInsets.safeDrawing)
         ) {
-            // Car head units (800x480 Small Landscape, 1920x1080 Wide Landscape, tablets)
             val isWideLayout = maxWidth >= 600.dp || (maxWidth > maxHeight && maxWidth >= 480.dp)
             val activeTab = uiState.activeTab
 
             Box(modifier = Modifier.fillMaxSize()) {
+                // Keep background media WebView alive when browsing another tab or Speed Dial
+                BackgroundMediaWebViewHost(
+                    backgroundMediaTabId = uiState.backgroundMedia.tabId,
+                    activeTabId = activeTab.id,
+                    webViewPool = viewModel.webViewPool,
+                    modifier = Modifier.align(Alignment.TopStart)
+                )
+
                 Row(modifier = Modifier.fillMaxSize()) {
                     if (isWideLayout) {
                         AutomotiveSideRail(
@@ -166,13 +176,14 @@ fun DashWebApp(viewModel: BrowserViewModel) {
                             activeTab = activeTab,
                             isBookmarked = uiState.isActiveUrlBookmarked,
                             carDisplayMode = uiState.carDisplayMode,
+                            drivingState = uiState.drivingState,
                             isWideLayout = isWideLayout,
                             omnibarFocusRequester = omnibarFocusRequester,
                             onSubmitUrl = { viewModel.submitOmnibarInput(it) },
                             onVoiceSearch = launchVoiceSearch,
                             onToggleBookmark = { viewModel.toggleBookmarkForActiveTab() },
                             onReloadOrStop = { viewModel.reloadOrStop() },
-                            onOpenPageTools = { viewModel.openOverlay(BrowserOverlay.SETTINGS) }
+                            onToggleDrivingMode = { viewModel.toggleSimulatedDrivingMode() }
                         )
 
                         FindInPageBar(
@@ -208,6 +219,19 @@ fun DashWebApp(viewModel: BrowserViewModel) {
                                     onGoHome = { viewModel.goHome() }
                                 )
                             }
+
+                            // Floating Bottom Audio Mini-Player (audio-only locked while driving, stays across tabs)
+                            FloatingAudioMiniPlayer(
+                                visible = uiState.shouldShowMiniPlayer,
+                                media = uiState.backgroundMedia,
+                                isWideLayout = isWideLayout,
+                                onPrevious = { viewModel.previousMediaTrack() },
+                                onRewind10 = { viewModel.skipMediaBy(-10) },
+                                onPlayPause = { viewModel.toggleMediaPlayPause() },
+                                onForward10 = { viewModel.skipMediaBy(10) },
+                                onNext = { viewModel.nextMediaTrack() },
+                                modifier = Modifier.align(Alignment.BottomCenter)
+                            )
                         }
 
                         if (!isWideLayout) {
@@ -246,6 +270,7 @@ fun DashWebApp(viewModel: BrowserViewModel) {
                     onSetSearchEngine = { viewModel.setSearchEngine(it) },
                     onSetJavaScript = { viewModel.setJavaScriptEnabled(it) },
                     onSetAutoClearGuest = { viewModel.setAutoClearGuestData(it) },
+                    onToggleDrivingMode = { viewModel.toggleSimulatedDrivingMode() },
                     onOpenSecuritySettings = openSecuritySettings,
                     onRequestWipeData = { viewModel.requestWipeAllData() }
                 )

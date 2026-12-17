@@ -101,6 +101,25 @@ data class FindInPageState(
     val totalMatches: Int = 0
 )
 
+data class DrivingState(
+    val isCarRestricted: Boolean = false,
+    val isSimulatedDriving: Boolean = false
+) {
+    val isDriving: Boolean get() = isCarRestricted || isSimulatedDriving
+}
+
+data class BackgroundMediaState(
+    val tabId: String? = null,
+    val title: String = "",
+    val sourceHost: String = "",
+    val hasMedia: Boolean = false,
+    val hasVideo: Boolean = false,
+    val isPlaying: Boolean = false,
+    val currentTimeSec: Double = 0.0,
+    val durationSec: Double = 0.0,
+    val isAudioOnlyLocked: Boolean = false
+)
+
 data class BrowserUiState(
     val tabs: List<BrowserTab> = listOf(BrowserTab()),
     val activeTabId: String = tabs.first().id,
@@ -109,6 +128,8 @@ data class BrowserUiState(
     val bookmarks: List<BookmarkEntity> = emptyList(),
     val history: List<HistoryEntity> = emptyList(),
     val carDisplayMode: CarDisplayMode = CarDisplayMode.MOBILE_COMPANION,
+    val drivingState: DrivingState = DrivingState(),
+    val backgroundMedia: BackgroundMediaState = BackgroundMediaState(),
     val isDeviceSecure: Boolean = false,
     val findInPage: FindInPageState = FindInPageState(),
     val snackbarMessage: String? = null,
@@ -122,10 +143,20 @@ data class BrowserUiState(
             val currentUrl = activeTab.url ?: return false
             return bookmarks.any { it.url.equals(currentUrl, ignoreCase = true) }
         }
+
+    val shouldShowMiniPlayer: Boolean
+        get() = backgroundMedia.hasMedia && (drivingState.isDriving || backgroundMedia.tabId != activeTabId)
 }
 
 object DefaultSpeedDialSites {
     val items: List<SpeedDialSite> = listOf(
+        SpeedDialSite(
+            id = "youtube",
+            name = "YouTube",
+            subtitle = "Audio When Driving",
+            url = "https://m.youtube.com",
+            category = SpeedDialCategory.MEDIA
+        ),
         SpeedDialSite(
             id = "wikipedia",
             name = "Wikipedia",
@@ -167,13 +198,6 @@ object DefaultSpeedDialSites {
             subtitle = "Road & POI Map",
             url = "https://www.openstreetmap.org",
             category = SpeedDialCategory.MAPS
-        ),
-        SpeedDialSite(
-            id = "bbc",
-            name = "BBC News",
-            subtitle = "World Updates",
-            url = "https://www.bbc.com/news",
-            category = SpeedDialCategory.MEDIA
         ),
         SpeedDialSite(
             id = "github",

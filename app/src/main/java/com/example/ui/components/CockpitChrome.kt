@@ -32,10 +32,12 @@ import androidx.compose.material.icons.rounded.Bookmark
 import androidx.compose.material.icons.rounded.BookmarkBorder
 import androidx.compose.material.icons.rounded.Bookmarks
 import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.DirectionsCar
 import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material.icons.rounded.KeyboardArrowUp
+import androidx.compose.material.icons.rounded.LocalParking
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.Mic
 import androidx.compose.material.icons.rounded.Refresh
@@ -43,6 +45,7 @@ import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Security
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Tune
+import androidx.compose.material.icons.rounded.VideocamOff
 import androidx.compose.material.icons.rounded.Warning
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -80,6 +83,7 @@ import com.example.R
 import com.example.browser.BrowserOverlay
 import com.example.browser.BrowserTab
 import com.example.browser.CarDisplayMode
+import com.example.browser.DrivingState
 import com.example.browser.FindInPageState
 import com.example.browser.UrlValidator
 import com.example.ui.theme.GuestViolet
@@ -91,13 +95,14 @@ fun CockpitOmnibar(
     activeTab: BrowserTab,
     isBookmarked: Boolean,
     carDisplayMode: CarDisplayMode,
+    drivingState: DrivingState,
     isWideLayout: Boolean,
     omnibarFocusRequester: FocusRequester,
     onSubmitUrl: (String) -> Unit,
     onVoiceSearch: () -> Unit,
     onToggleBookmark: () -> Unit,
     onReloadOrStop: () -> Unit,
-    onOpenPageTools: () -> Unit,
+    onToggleDrivingMode: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val focusManager = LocalFocusManager.current
@@ -294,42 +299,65 @@ fun CockpitOmnibar(
                 }
             }
 
-            // Live Android Auto / Parked status chip in wide cockpit mode
-            if (isWideLayout) {
-                val (badgeLabel, badgeTint) = when {
-                    activeTab.isPrivate -> stringResource(R.string.status_private_session) to GuestViolet
-                    carDisplayMode == CarDisplayMode.ANDROID_AUTO_PROJECTION ->
-                        stringResource(R.string.status_android_auto_connected) to SecureEmerald
-                    carDisplayMode == CarDisplayMode.CAR_NATIVE ->
-                        stringResource(R.string.status_car_native) to MaterialTheme.colorScheme.primary
-                    else -> stringResource(R.string.status_parked_ready) to ParkedAmber
+            // Live Driving / Parked Status Pill (toggles Safety Simulation Driving Mode)
+            val isDriving = drivingState.isDriving
+            val badgeIcon = when {
+                isDriving -> Icons.Rounded.VideocamOff
+                carDisplayMode == CarDisplayMode.ANDROID_AUTO_PROJECTION -> Icons.Rounded.DirectionsCar
+                else -> Icons.Rounded.LocalParking
+            }
+            val badgeLabel = when {
+                drivingState.isCarRestricted -> if (isWideLayout) {
+                    stringResource(R.string.status_driving_audio_only)
+                } else {
+                    "Driving"
                 }
-                Surface(
-                    onClick = onOpenPageTools,
-                    modifier = Modifier
-                        .height(48.dp)
-                        .testTag("cockpit_status_pill"),
-                    shape = RoundedCornerShape(14.dp),
-                    color = badgeTint.copy(alpha = 0.14f),
-                    border = BorderStroke(1.dp, badgeTint.copy(alpha = 0.4f))
+                drivingState.isSimulatedDriving -> if (isWideLayout) {
+                    stringResource(R.string.status_driving_sim_audio_only)
+                } else {
+                    "Drive"
+                }
+                activeTab.isPrivate -> if (isWideLayout) stringResource(R.string.status_private_session) else "Guest"
+                carDisplayMode == CarDisplayMode.ANDROID_AUTO_PROJECTION ->
+                    if (isWideLayout) stringResource(R.string.status_android_auto_connected) else "Auto"
+                else -> if (isWideLayout) stringResource(R.string.status_parked_ready) else "Parked"
+            }
+            val badgeTint = when {
+                isDriving -> ParkedAmber
+                activeTab.isPrivate -> GuestViolet
+                carDisplayMode == CarDisplayMode.ANDROID_AUTO_PROJECTION -> SecureEmerald
+                else -> MaterialTheme.colorScheme.primary
+            }
+
+            Surface(
+                onClick = onToggleDrivingMode,
+                modifier = Modifier
+                    .height(48.dp)
+                    .testTag("driving_mode_toggle_pill"),
+                shape = RoundedCornerShape(14.dp),
+                color = badgeTint.copy(alpha = if (isDriving) 0.22f else 0.14f),
+                border = BorderStroke(
+                    width = if (isDriving) 1.4.dp else 1.dp,
+                    color = badgeTint.copy(alpha = if (isDriving) 0.8f else 0.4f)
+                )
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = if (isWideLayout) 12.dp else 10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 12.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .size(8.dp)
-                                .clip(CircleShape)
-                                .background(badgeTint)
-                        )
-                        Text(
-                            text = badgeLabel,
-                            style = MaterialTheme.typography.labelLarge,
-                            color = badgeTint
-                        )
-                    }
+                    Icon(
+                        imageVector = badgeIcon,
+                        contentDescription = stringResource(R.string.label_driving_mode),
+                        tint = badgeTint,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Text(
+                        text = badgeLabel,
+                        style = MaterialTheme.typography.labelLarge,
+                        color = badgeTint,
+                        maxLines = 1
+                    )
                 }
             }
         }
